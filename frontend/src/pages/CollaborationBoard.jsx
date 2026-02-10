@@ -25,6 +25,7 @@ export default function CollaborationBoard() {
     visibility: 'all',
     department_ids: [],
   });
+  const [mediaFiles, setMediaFiles] = useState([]);
   const [submitting, setSubmitting] = useState(false);
 
   const fetchPosts = useCallback(() => {
@@ -72,34 +73,44 @@ export default function CollaborationBoard() {
     if (!token) return;
     setError(null);
     setSubmitting(true);
-    const payload = {
-      type: form.type,
-      title: form.title.trim() || undefined,
-      body: form.body.trim(),
-      visibility: form.visibility,
-    };
-    if (form.visibility === 'departments') {
-      payload.department_ids = form.department_ids;
-      if (payload.department_ids.length === 0) {
-        setError('Select at least one department when visibility is "Selected departments".');
-        setSubmitting(false);
-        return;
-      }
+    
+    if (form.visibility === 'departments' && form.department_ids.length === 0) {
+      setError('Select at least one department when visibility is "Selected departments".');
+      setSubmitting(false);
+      return;
     }
+    
+    const formData = new FormData();
+    formData.append('type', form.type);
+    if (form.title.trim()) {
+      formData.append('title', form.title.trim());
+    }
+    formData.append('body', form.body.trim());
+    formData.append('visibility', form.visibility);
+    
+    if (form.visibility === 'departments') {
+      formData.append('department_ids', JSON.stringify(form.department_ids));
+    }
+    
+    // Append media files
+    mediaFiles.forEach((file) => {
+      formData.append('media', file);
+    });
+    
     try {
       const r = await fetch('/api/collaboration/posts', {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json',
         },
-        body: JSON.stringify(payload),
+        body: formData,
       });
       if (!r.ok) {
         const data = await r.json().catch(() => ({}));
         throw new Error(data.error || 'Failed to create post');
       }
       setForm({ type: 'update', title: '', body: '', visibility: 'all', department_ids: [] });
+      setMediaFiles([]);
       await fetchPosts();
       await fetchNotifications();
     } catch (err) {
@@ -133,7 +144,7 @@ export default function CollaborationBoard() {
 
   const formatDate = (iso) => {
     const d = new Date(iso);
-    return d.toLocaleDateString(undefined, {
+    return d.toLocaleString(undefined, {
       dateStyle: 'short',
       timeStyle: 'short',
     });
@@ -189,6 +200,27 @@ export default function CollaborationBoard() {
               placeholder="Write your update…"
               required
             />
+          </div>
+          <div className={styles.formRow}>
+            <label>Photos / Videos (optional, max 5 files)</label>
+            <input
+              type="file"
+              accept="image/*,video/*"
+              multiple
+              onChange={(e) => {
+                const files = Array.from(e.target.files).slice(0, 5);
+                setMediaFiles(files);
+              }}
+            />
+            {mediaFiles.length > 0 && (
+              <div className={styles.fileList}>
+                {mediaFiles.map((file, idx) => (
+                  <div key={idx} className={styles.fileName}>
+                    {file.name} ({(file.size / 1024 / 1024).toFixed(2)} MB)
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
           <div className={styles.formRow}>
             <label>Visible to</label>
@@ -271,6 +303,21 @@ export default function CollaborationBoard() {
                 </div>
                 {post.title && <div className={styles.postTitle}>{post.title}</div>}
                 <div className={styles.postBody}>{post.body}</div>
+                {post.media_paths && post.media_paths.length > 0 && (
+                  <div className={styles.postMedia}>
+                    {post.media_paths.map((path, idx) => {
+                      const isVideo = /\.(mp4|mov|avi)$/i.test(path);
+                      return isVideo ? (
+                        <video key={idx} controls className={styles.mediaItem}>
+                          <source src={path} />
+                          Your browser does not support video playback.
+                        </video>
+                      ) : (
+                        <img key={idx} src={path} alt={`Media ${idx + 1}`} className={styles.mediaItem} />
+                      );
+                    })}
+                  </div>
+                )}
               </li>
             ))}
           </ul>

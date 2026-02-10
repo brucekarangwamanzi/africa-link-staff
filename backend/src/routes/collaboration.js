@@ -1,6 +1,35 @@
 import express from 'express';
+import multer from 'multer';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import pool from '../db/pool.js';
 import { requireAuth } from '../middleware/auth.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    cb(null, path.join(__dirname, '../../uploads/collaboration'));
+  },
+  filename: (req, file, cb) => {
+    const uniqueName = `${Date.now()}-${Math.round(Math.random() * 1E9)}${path.extname(file.originalname)}`;
+    cb(null, uniqueName);
+  },
+});
+
+const upload = multer({
+  storage,
+  limits: { fileSize: 10 * 1024 * 1024 }, // 10MB limit
+  fileFilter: (req, file, cb) => {
+    const allowedTypes = /jpeg|jpg|png|gif|webp|mp4|mov|avi/;
+    const ext = path.extname(file.originalname).toLowerCase();
+    const mimeType = allowedTypes.test(file.mimetype);
+    if (mimeType && allowedTypes.test(ext.slice(1))) {
+      return cb(null, true);
+    }
+    cb(new Error('Only images and videos are allowed'));
+  },
+});
 
 const router = express.Router();
 router.use(requireAuth);
@@ -33,7 +62,7 @@ router.get('/posts', async (req, res) => {
     const userDepartmentId = req.user?.department_id || null;
 
     const r = await pool.query(
-      `SELECT p.id, p.author_id, p.type, p.title, p.body, p.visibility, p.created_at,
+      `SELECT p.id, p.author_id, p.type, p.title, p.body, p.visibility, p.media_paths, p.created_at,
               u.name AS author_name
        FROM collaboration_posts p
        JOIN users u ON u.id = p.author_id
@@ -69,7 +98,7 @@ router.get('/posts', async (req, res) => {
 });
 
 // Create a post and create notifications for eligible users
-router.post('/posts', async (req, res) => {
+router.post('/posts', upload.array('media', 5), async (req, res) => {
   try {
     const companyId = getCompanyId(req);
     const authorId = req.user?.id;
@@ -85,23 +114,28 @@ router.post('/posts', async (req, res) => {
       return res.status(400).json({ error: 'Invalid visibility. Use: all or departments.' });
     }
     if (visibility === 'departments') {
-      if (!Array.isArray(department_ids) || department_ids.length === 0) {
+      const parsedDeptIds = typeof department_ids === 'string' ? JSON.parse(department_ids) : department_ids;
+      if (!Array.isArray(parsedDeptIds) || parsedDeptIds.length === 0) {
         return res.status(400).json({ error: 'department_ids (array) is required when visibility is departments.' });
       }
     }
 
+    // Get uploaded file paths
+    const mediaPaths = req.files ? req.files.map(f => `/uploads/collaboration/${f.filename}`) : [];
+
     const client = await pool.connect();
     try {
       const postResult = await client.query(
-        `INSERT INTO collaboration_posts (company_id, author_id, type, title, body, visibility)
-         VALUES ($1, $2, $3, $4, $5, $6)
-         RETURNING id, author_id, type, title, body, visibility, created_at`,
-        [companyId, authorId, type, (title && title.trim()) || null, body.trim(), visibility]
+        `INSERT INTO collaboration_posts (company_id, author_id, type, title, body, visibility, media_paths)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)
+         RETURNING id, author_id, type, title, body, visibility, media_paths, created_at`,
+        [companyId, authorId, type, (title && title.trim()) || null, body.trim(), visibility, mediaPaths.length > 0 ? mediaPaths : null]
       );
       const post = postResult.rows[0];
 
       if (visibility === 'departments') {
-        for (const depId of department_ids) {
+        const parsedDeptIds = typeof department_ids === 'string' ? JSON.parse(department_ids) : department_ids;
+        for (const depId of parsedDeptIds) {
           await client.query(
             'INSERT INTO collaboration_post_departments (post_id, department_id) VALUES ($1, $2)',
             [post.id, depId]

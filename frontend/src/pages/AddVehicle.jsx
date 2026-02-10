@@ -32,10 +32,10 @@ export default function AddVehicle() {
     fuel_battery_type: '',
     mileage: '',
     condition_grade: '',
-    photosText: '',
     current_location: isChinaUploader ? 'China Stock' : '',
     availability_status: 'Added',
   });
+  const [photoFiles, setPhotoFiles] = useState([]);
   const [error, setError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -49,36 +49,38 @@ export default function AddVehicle() {
     setError(null);
     setSubmitting(true);
 
-    const photos_videos_urls = form.photosText
-      .split(/[\n,]+/)
-      .map((s) => s.trim())
-      .filter(Boolean);
-
-    const body = {
-      vin_or_stock_id: form.vin_or_stock_id.trim(),
-      make: form.make.trim(),
-      model: form.model.trim(),
-      year: form.year === '' ? null : parseInt(form.year, 10),
-      fuel_battery_type: form.fuel_battery_type.trim(),
-      mileage: form.mileage === '' ? null : parseInt(form.mileage, 10),
-      condition_grade: form.condition_grade.trim() || null,
-      photos_videos_urls,
-      availability_status: form.availability_status,
-    };
+    const formData = new FormData();
+    formData.append('vin_or_stock_id', form.vin_or_stock_id.trim());
+    formData.append('make', form.make.trim());
+    formData.append('model', form.model.trim());
+    formData.append('year', form.year === '' ? '' : parseInt(form.year, 10));
+    formData.append('fuel_battery_type', form.fuel_battery_type.trim());
+    
+    if (form.mileage !== '') {
+      formData.append('mileage', parseInt(form.mileage, 10));
+    }
+    if (form.condition_grade.trim()) {
+      formData.append('condition_grade', form.condition_grade.trim());
+    }
+    formData.append('availability_status', form.availability_status);
 
     if (!isChinaUploader) {
-      body.current_location = form.current_location || 'Rwanda Stock';
+      formData.append('current_location', form.current_location || 'Rwanda Stock');
     } else {
-      body.current_location = 'China Stock';
+      formData.append('current_location', 'China Stock');
     }
+
+    // Append photo files
+    photoFiles.forEach((file) => {
+      formData.append('photos', file);
+    });
 
     fetch('/api/vehicles', {
       method: 'POST',
       headers: {
-        'Content-Type': 'application/json',
         Authorization: `Bearer ${token}`,
       },
-      body: JSON.stringify(body),
+      body: formData,
     })
       .then((r) => {
         if (!r.ok) return r.json().then((d) => Promise.reject(new Error(d.error || r.statusText)));
@@ -179,15 +181,26 @@ export default function AddVehicle() {
           />
         </label>
         <label className={styles.label}>
-          Photos / Videos URLs (optional, one per line)
-          <textarea
-            name="photosText"
-            value={form.photosText}
-            onChange={handleChange}
-            className={styles.textarea}
-            rows={3}
-            placeholder="Paste image or video URLs, one per line"
+          Photos / Videos (optional, max 10 files)
+          <input
+            type="file"
+            accept="image/*,video/*"
+            multiple
+            onChange={(e) => {
+              const files = Array.from(e.target.files).slice(0, 10);
+              setPhotoFiles(files);
+            }}
+            className={styles.input}
           />
+          {photoFiles.length > 0 && (
+            <div className={styles.filePreview}>
+              {photoFiles.map((file, idx) => (
+                <div key={idx} className={styles.fileItem}>
+                  {file.name} ({(file.size / 1024 / 1024).toFixed(2)} MB)
+                </div>
+              ))}
+            </div>
+          )}
         </label>
 
         {!isChinaUploader && (

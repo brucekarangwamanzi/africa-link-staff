@@ -15,7 +15,7 @@ async function migrate() {
         run_at TIMESTAMPTZ NOT NULL DEFAULT now()
       )
     `);
-    const files = ['001_initial.sql', '002_vehicles.sql', '003_sales_logistics.sql', '004_vehicle_china_status.sql', '005_profit_performance.sql', '006_collaboration.sql', '007_security_audit.sql'];
+    const files = ['001_initial.sql', '002_vehicles.sql', '003_sales_logistics.sql', '004_vehicle_china_status.sql', '005_profit_performance.sql', '006_collaboration.sql', '007_security_audit.sql', '008_collaboration_media.sql'];
     for (const file of files) {
       const result = await client.query('SELECT 1 FROM _migrations WHERE name = $1', [file]);
       if (result.rows.length) continue;

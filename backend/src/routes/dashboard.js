@@ -11,6 +11,71 @@ function getCompanyId(req) {
 
 router.use(requireAuth);
 
+router.get('/stats', async (req, res) => {
+  try {
+    const companyId = getCompanyId(req);
+    const scope = getDataScope(req.user);
+
+    const locFilter = !scope.canAccessAllCountries && scope.allowedLocations?.length
+      ? ' AND v.current_location = ANY($2::text[])'
+      : '';
+    const params = [companyId];
+    if (!scope.canAccessAllCountries && scope.allowedLocations?.length) {
+      params.push(scope.allowedLocations);
+    }
+
+    // Total vehicles
+    const totalVehiclesQuery = `
+      SELECT COUNT(*) as count
+      FROM vehicles v
+      WHERE v.company_id = $1 ${locFilter}
+    `;
+    const totalVehiclesResult = await pool.query(totalVehiclesQuery, params);
+    const total_vehicles = parseInt(totalVehiclesResult.rows[0]?.count || 0, 10);
+
+    // Available vehicles (In Stock, Available, Reserved)
+    const availableQuery = `
+      SELECT COUNT(*) as count
+      FROM vehicles v
+      WHERE v.company_id = $1 
+        AND v.availability_status IN ('In Stock', 'Reserved', 'Added')
+        ${locFilter}
+    `;
+    const availableResult = await pool.query(availableQuery, params);
+    const available_vehicles = parseInt(availableResult.rows[0]?.count || 0, 10);
+
+    // Total sales
+    const salesQuery = `
+      SELECT COUNT(*) as count
+      FROM sales_records sr
+      JOIN vehicles v ON v.id = sr.vehicle_id
+      WHERE sr.company_id = $1 ${locFilter}
+    `;
+    const salesResult = await pool.query(salesQuery, params);
+    const total_sales = parseInt(salesResult.rows[0]?.count || 0, 10);
+
+    // In transit vehicles
+    const transitQuery = `
+      SELECT COUNT(*) as count
+      FROM vehicles v
+      WHERE v.company_id = $1 
+        AND v.current_location = 'In Transit'
+        ${locFilter}
+    `;
+    const transitResult = await pool.query(transitQuery, params);
+    const in_transit = parseInt(transitResult.rows[0]?.count || 0, 10);
+
+    res.json({
+      total_vehicles,
+      available_vehicles,
+      total_sales,
+      in_transit,
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 router.get('/profit-performance', async (req, res) => {
   try {
     if (!canAccessProfit(req.user)) {
@@ -100,7 +165,7 @@ router.get('/profit-performance', async (req, res) => {
 
     // Rwanda Stock vs China Stock: use stock_origin when set, else vehicle current_location at time of sale
     const rwandaChinaQuery = `
-      SELECT COALESCE(NULLIF(TRIM(sr.stock_origin), ''), v.current_location) AS origin,
+      SELECT COALESCE(NULLIF(TRIM(sr.stock_origin), ''), v.current_location::text) AS origin,
              COUNT(sr.id) AS cars_sold,
              COALESCE(SUM(sr.selling_price - COALESCE(sr.discount, 0)), 0)::numeric AS total_revenue,
              COALESCE(SUM(
@@ -109,7 +174,7 @@ router.get('/profit-performance', async (req, res) => {
       FROM sales_records sr
       JOIN vehicles v ON v.id = sr.vehicle_id
       WHERE sr.company_id = $1 ${locFilter}
-      GROUP BY COALESCE(NULLIF(TRIM(sr.stock_origin), ''), v.current_location)
+      GROUP BY COALESCE(NULLIF(TRIM(sr.stock_origin), ''), v.current_location::text)
     `;
     const rwandaChinaResult = await pool.query(rwandaChinaQuery, params);
     const byOrigin = (rwandaChinaResult.rows || []).reduce((acc, r) => {

@@ -1,8 +1,37 @@
 import express from 'express';
+import multer from 'multer';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import pool from '../db/pool.js';
 import { requireAuth } from '../middleware/auth.js';
 import { getDataScope, canAccessVehicleLocation } from '../lib/accessControl.js';
 import { logActivity } from '../lib/activityLog.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    cb(null, path.join(__dirname, '../../uploads/vehicles'));
+  },
+  filename: (req, file, cb) => {
+    const uniqueName = `${Date.now()}-${Math.round(Math.random() * 1E9)}${path.extname(file.originalname)}`;
+    cb(null, uniqueName);
+  },
+});
+
+const upload = multer({
+  storage,
+  limits: { fileSize: 10 * 1024 * 1024 }, // 10MB limit
+  fileFilter: (req, file, cb) => {
+    const allowedTypes = /jpeg|jpg|png|gif|webp|mp4|mov|avi/;
+    const ext = path.extname(file.originalname).toLowerCase();
+    const mimeType = allowedTypes.test(file.mimetype);
+    if (mimeType && allowedTypes.test(ext.slice(1))) {
+      return cb(null, true);
+    }
+    cb(new Error('Only images and videos are allowed'));
+  },
+});
 
 const router = express.Router();
 
@@ -74,7 +103,7 @@ router.get('/:id', async (req, res) => {
   }
 });
 
-router.post('/', async (req, res) => {
+router.post('/', upload.array('photos', 10), async (req, res) => {
   try {
     const companyId = getCompanyId(req);
     const scope = getDataScope(req.user);
@@ -103,7 +132,6 @@ router.post('/', async (req, res) => {
       fuel_battery_type,
       mileage,
       condition_grade,
-      photos_videos_urls,
       current_location,
       availability_status,
     } = req.body;
@@ -116,6 +144,9 @@ router.post('/', async (req, res) => {
         error: 'Required: vin_or_stock_id, make, model, year, fuel_battery_type.',
       });
     }
+
+    // Get uploaded file paths
+    const photos_videos_urls = req.files ? req.files.map(f => `/uploads/vehicles/${f.filename}`) : [];
 
     const ins = await pool.query(
       `INSERT INTO vehicles (company_id, vin_or_stock_id, make, model, year, fuel_battery_type,
@@ -133,7 +164,7 @@ router.post('/', async (req, res) => {
         fuel_battery_type,
         mileage ?? null,
         condition_grade ?? null,
-        photos_videos_urls || [],
+        photos_videos_urls.length > 0 ? photos_videos_urls : [],
         location,
         status,
       ]

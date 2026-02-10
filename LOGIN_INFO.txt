@@ -1,0 +1,25 @@
+=====================================
+STAFF APP - LOGIN INFORMATION
+=====================================
+
+SETUP COMMAND (run this first):
+bash "/home/kmbruce/STAFF APP/setup.sh"
+
+APP URL:
+http://localhost:3000
+
+LOGIN CREDENTIALS:
+Email: admin@greenroadmotors.com
+Password: admin123
+
+=====================================
+
+IMPORTANT:
+- Both servers are already running
+- You just need to run the setup command ONCE
+- Then you can login and use the app
+
+FOR MORE INFO:
+See START_HERE.md in this folder
+
+=====================================

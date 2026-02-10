@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import styles from './VehicleStock.module.css';
 
@@ -11,11 +11,23 @@ const LOCATIONS = [
 
 export default function VehicleStock() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { token } = useAuth();
   const [vehicles, setVehicles] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [activeTab, setActiveTab] = useState('Rwanda Stock');
+  
+  // Initialize activeTab from URL query parameter or default to 'Rwanda Stock'
+  const viewParam = searchParams.get('view');
+  const initialTab = viewParam === 'china_stock' ? 'China Stock' : 'Rwanda Stock';
+  const [activeTab, setActiveTab] = useState(initialTab);
+  
+  // Update activeTab when view parameter changes
+  useEffect(() => {
+    if (viewParam === 'china_stock') {
+      setActiveTab('China Stock');
+    }
+  }, [viewParam]);
 
   useEffect(() => {
     if (!token) return;
