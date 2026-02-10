@@ -2,12 +2,18 @@
   box-sizing: border-box;
 }
 
+html {
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
 body {
   margin: 0;
   font-family: system-ui, -apple-system, sans-serif;
   background: #f5f5f5;
   color: #1a1a1a;
   line-height: 1.5;
+  overflow-x: hidden;
 }
 
 a {
@@ -20,4 +26,25 @@ input, select, button, textarea {
 
 button {
   cursor: pointer;
+}
+
+/* Mobile-friendly improvements */
+@media (max-width: 767px) {
+  /* Prevent zoom on input focus in iOS */
+  input, select, textarea {
+    font-size: 16px !important;
+  }
+  
+  /* Ensure touch targets are large enough */
+  button, a, input[type="submit"], input[type="button"] {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  
+  /* Improve table readability on mobile */
+  table {
+    display: block;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
 }

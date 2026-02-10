@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html>
+<head><title>Generate Icons</title></head>
+<body>
+<canvas id="canvas192" width="192" height="192" style="border:1px solid black"></canvas>
+<canvas id="canvas512" width="512" height="512" style="border:1px solid black; margin-left: 20px"></canvas>
+<script>
+// 192x192 icon
+const ctx192 = document.getElementById('canvas192').getContext('2d');
+ctx192.fillStyle = '#1a1a1a';
+ctx192.fillRect(0, 0, 192, 192);
+ctx192.fillStyle = '#ffffff';
+ctx192.font = 'bold 60px Arial';
+ctx192.textAlign = 'center';
+ctx192.textBaseline = 'middle';
+ctx192.fillText('ALC', 96, 96);
+
+// 512x512 icon
+const ctx512 = document.getElementById('canvas512').getContext('2d');
+ctx512.fillStyle = '#1a1a1a';
+ctx512.fillRect(0, 0, 512, 512);
+ctx512.fillStyle = '#ffffff';
+ctx512.font = 'bold 160px Arial';
+ctx512.textAlign = 'center';
+ctx512.textBaseline = 'middle';
+ctx512.fillText('ALC', 256, 256);
+
+// Download function
+setTimeout(() => {
+  const link192 = document.createElement('a');
+  link192.download = 'icon-192.png';
+  link192.href = document.getElementById('canvas192').toDataURL();
+  link192.click();
+  
+  setTimeout(() => {
+    const link512 = document.createElement('a');
+    link512.download = 'icon-512.png';
+    link512.href = document.getElementById('canvas512').toDataURL();
+    link512.click();
+    alert('Icons downloaded! Move them to the public folder.');
+  }, 500);
+}, 500);
+</script>
+</body>
+</html>
