@@ -1,0 +1,162 @@
+.layout {
+  display: flex;
+  min-height: 100vh;
+}
+
+.menuToggle {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 1001;
+  padding: 8px 12px;
+  background: #1a1a1a;
+  color: #fff;
+  border: none;
+  font-size: 14px;
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+@media (min-width: 768px) {
+  .menuToggle {
+    display: none;
+  }
+}
+
+.sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 240px;
+  background: #1a1a1a;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  z-index: 1000;
+  transform: translateX(-100%);
+  transition: transform 0.2s ease;
+}
+
+.sidebarOpen {
+  transform: translateX(0);
+}
+
+@media (min-width: 768px) {
+  .sidebar {
+    position: relative;
+    transform: none;
+    flex-shrink: 0;
+  }
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  z-index: 999;
+}
+
+@media (min-width: 768px) {
+  .overlay {
+    display: none;
+  }
+}
+
+.sidebarHeader {
+  padding: 16px;
+  border-bottom: 1px solid #333;
+}
+
+.appName {
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+
+.nav {
+  flex: 1;
+  padding: 12px 0;
+  overflow-y: auto;
+}
+
+.navLink {
+  display: block;
+  padding: 10px 16px;
+  color: #ccc;
+  text-decoration: none;
+  font-size: 14px;
+  border-left: 3px solid transparent;
+}
+
+.navLink:hover {
+  color: #fff;
+  background: #2a2a2a;
+}
+
+.navLinkActive {
+  color: #fff;
+  background: #2a2a2a;
+  border-left-color: #fff;
+}
+
+.userBlock {
+  padding: 16px;
+  border-top: 1px solid #333;
+  background: #111;
+}
+
+.userContext {
+  display: block;
+  margin-bottom: 6px;
+}
+
+.userLabel {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #888;
+  display: block;
+}
+
+.userValue {
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.userName {
+  margin-top: 10px;
+  font-size: 13px;
+  color: #aaa;
+}
+
+.logoutBtn {
+  margin-top: 12px;
+  width: 100%;
+  padding: 8px;
+  background: transparent;
+  color: #aaa;
+  border: 1px solid #444;
+  font-size: 13px;
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.logoutBtn:hover {
+  color: #fff;
+  border-color: #666;
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+  padding: 16px;
+  padding-top: 48px;
+}
+
+@media (min-width: 768px) {
+  .main {
+    padding: 24px;
+    padding-top: 24px;
+  }
+}
